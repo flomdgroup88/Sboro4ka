@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phrase Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --bg2: #16161e;
+    --bg3: #1e1e2a;
+    --bg4: #26263a;
+    --border: #2e2e44;
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --accent-dim: rgba(124,106,247,0.15);
+    --accent-dim2: rgba(124,106,247,0.08);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --yellow: #fbbf24;
+    --text: #e2e2f0;
+    --text2: #9898b8;
+    --text3: #5a5a7a;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --twitch: #9146FF;
+    --twitch-dim: rgba(145,70,255,0.15);
+    --twitch-dim2: rgba(145,70,255,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .topbar-logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .topbar-logo span { color: var(--text3); }
+  .topbar-sep { flex: 1; }
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-wrap svg { position: absolute; left: 10px; color: var(--text3); pointer-events: none; }
+  #searchInput {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    padding: 6px 10px 6px 32px;
+    width: 200px;
+    outline: none;
+    transition: border-color .15s, width .2s;
+  }
+  #searchInput:focus { border-color: var(--accent); width: 260px; }
+  #searchInput::placeholder { color: var(--text3); }
+  .btn-icon {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    cursor: pointer;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    transition: all .15s;
+  }
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent2); background: var(--accent-dim2); }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sidebar-title { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--text3); }
+  .btn-add-cat {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent2);
+    cursor: pointer;
+    padding: 3px 6px;
+    font-size: 16px;
+    line-height: 1;
+    transition: all .15s;
+  }
+  .btn-add-cat:hover { background: var(--accent); color: #fff; }
+  .cat-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .cat-list::-webkit-scrollbar { width: 4px; }
+  .cat-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .cat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+    transition: all .12s;
+    position: relative;
+  }
+  .cat-item:hover { background: var(--bg3); }
+  .cat-item.active { background: var(--accent-dim); border-color: var(--accent); }
+  .cat-emoji { font-size: 16px; flex-shrink: 0; }
+  .cat-name { flex: 1; font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-item.active .cat-name { color: var(--accent2); }
+  .cat-count { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); background: var(--bg4); padding: 1px 5px; border-radius: 10px; flex-shrink: 0; }
+  .cat-item.active .cat-count { color: var(--accent); background: var(--accent-dim); }
+  .cat-actions { display: none; gap: 2px; position: absolute; right: 6px; }
+  .cat-item:hover .cat-actions { display: flex; }
+  .cat-action-btn { background: none; border: none; cursor: pointer; padding: 2px; border-radius: 3px; color: var(--text3); font-size: 12px; transition: all .1s; display: flex; }
+  .cat-action-btn:hover { color: var(--text); background: var(--bg4); }
+  .cat-action-btn.del:hover { color: var(--red); background: var(--red-dim); }
+
+  /* ── MAIN AREA ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .main-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .main-cat-emoji { font-size: 22px; }
+  .main-cat-name { font-size: 18px; font-weight: 700; color: var(--text); }
+  .phrase-count-badge { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); background: var(--bg3); border: 1px solid var(--border); padding: 2px 8px; border-radius: 10px; }
+  .main-header-sep { flex: 1; }
+  .btn-add-phrase {
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    cursor: pointer;
+    padding: 7px 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s;
+  }
+  .btn-add-phrase:hover { background: var(--accent2); box-shadow: 0 0 12px rgba(124,106,247,0.35); }
+
+  .phrases-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+    align-content: start;
+  }
+  .phrases-grid::-webkit-scrollbar { width: 6px; }
+  .phrases-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .empty-state { grid-column: 1/-1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 60px 20px; color: var(--text3); text-align: center; }
+  .empty-icon { font-size: 40px; opacity: .5; }
+  .empty-text { font-size: 14px; }
+  .empty-sub { font-size: 12px; opacity: .7; }
+
+  .phrase-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 14px 10px;
+    cursor: pointer;
+    position: relative;
+    transition: all .15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .phrase-card:hover { border-color: var(--accent); background: var(--bg3); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .phrase-card.copied { border-color: var(--green); background: var(--green-dim); animation: copied-flash .4s ease; }
+  @keyframes copied-flash { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,.6); } 100% { box-shadow: 0 0 0 14px rgba(74,222,128,0); } }
+  .phrase-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); }
+  .phrase-text { font-size: 13.5px; line-height: 1.5; color: var(--text); word-break: break-word; flex: 1; }
+  .phrase-card.copied .phrase-text { color: var(--green); }
+  .phrase-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+  .copy-hint { font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 4px; font-family: 'IBM Plex Mono', monospace; }
+  .phrase-card.copied .copy-hint { color: var(--green); }
+  .phrase-edit-btns { display: none; gap: 4px; }
+  .phrase-card:hover .phrase-edit-btns { display: flex; }
+  .phrase-btn { background: var(--bg4); border: 1px solid var(--border); border-radius: 4px; color: var(--text3); cursor: pointer; padding: 3px 6px; font-size: 11px; display: flex; align-items: center; transition: all .1s; }
+  .phrase-btn:hover { color: var(--text); border-color: var(--accent); }
+  .phrase-btn.del:hover { color: var(--red); border-color: var(--red); background: var(--red-dim); }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 24px; width: 420px; max-width: 94vw; transform: translateY(12px) scale(.98); transition: transform .2s; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .modal-overlay.open .modal { transform: none; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--text); }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); margin-bottom: 6px; display: block; }
+  .form-input, .form-textarea { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 14px; padding: 9px 12px; outline: none; transition: border-color .15s; resize: none; }
+  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { min-height: 90px; line-height: 1.5; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+  .emoji-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .emoji-btn { font-size: 20px; background: var(--bg3); border: 2px solid transparent; border-radius: 6px; cursor: pointer; padding: 4px 6px; transition: all .1s; line-height: 1; }
+  .emoji-btn:hover { background: var(--bg4); transform: scale(1.1); }
+  .emoji-btn.selected { border-color: var(--accent); background: var(--accent-dim); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn-cancel { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; padding: 8px 18px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; transition: all .15s; }
+  .btn-cancel:hover { border-color: var(--text3); color: var(--text); }
+  .btn-save { background: var(--accent); border: none; border-radius: var(--radius-sm); color: #fff; cursor: pointer; padding: 8px 20px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; transition: all .15s; }
+  .btn-save:hover { background: var(--accent2); }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--bg3); border: 1px solid var(--green); color: var(--green); padding: 8px 20px; border-radius: 30px; font-size: 13px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; opacity: 0; pointer-events: none; transition: all .2s; z-index: 200; white-space: nowrap; box-shadow: 0 0 20px rgba(74,222,128,.2); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .no-cat-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text3); text-align: center; padding: 40px; }
+  .no-cat-icon { font-size: 48px; opacity: .4; }
+  .no-cat-title { font-size: 16px; font-weight: 600; color: var(--text2); }
+  .no-cat-sub { font-size: 13px; }
+
+  mark { background: rgba(251,191,36,.25); color: var(--yellow); border-radius: 2px; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ── TWITCH BAR ── */
+  .twitch-bar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; z-index: 9; }
+  .twitch-logo { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: var(--twitch); flex-shrink: 0; }
+  .twitch-channel-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 400px; }
+  .twitch-channel-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 13px; padding: 6px 10px; outline: none; transition: border-color .15s; }
+  .twitch-channel-input:focus { border-color: var(--twitch); }
+  .twitch-channel-input::placeholder { color: var(--text3); }
+  .btn-twitch-connect { background: var(--twitch); border: none; border-radius: var(--radius-sm); color: #fff; cursor: pointer; padding: 6px 14px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600; white-space: nowrap; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+  .btn-twitch-connect:hover { background: #7c3aed; box-shadow: 0 0 12px rgba(145,70,255,0.4); }
+  .btn-twitch-connect.disconnect { background: var(--bg3); border: 1px solid var(--border); color: var(--red); }
+  .btn-twitch-connect.disconnect:hover { border-color: var(--red); background: var(--red-dim); box-shadow: none; }
+  .twitch-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+  .twitch-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background .3s; }
+  .twitch-dot.live { background: #e91916; box-shadow: 0 0 6px rgba(233,25,22,0.6); animation: pulse-dot 1.5s ease-in-out infinite; }
+  .twitch-dot.connected { background: var(--green); }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .twitch-sep { flex: 1; }
+
+  /* ── TWITCH PANEL ── */
+  .twitch-panel { width: 0; background: var(--bg2); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; transition: width .3s cubic-bezier(.4,0,.2,1); }
+  .twitch-panel.open { width: 360px; }
+  .twitch-panel-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .twitch-panel-title { font-size: 12px; font-weight: 600; color: var(--twitch); font-family: 'IBM Plex Mono', monospace; flex: 1; }
+  .btn-panel-close { background: none; border: none; color: var(--text3); cursor: pointer; padding: 2px; display: flex; border-radius: 3px; transition: all .1s; }
+  .btn-panel-close:hover { color: var(--text); background: var(--bg4); }
+  .twitch-embed-wrap { aspect-ratio: 16/9; background: #000; flex-shrink: 0; position: relative; }
+  .twitch-embed-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
+  .twitch-embed-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text3); font-size: 12px; font-family: 'IBM Plex Mono', monospace; background: #0a0a10; }
+  .twitch-embed-placeholder svg { opacity: .3; }
+  .twitch-chat-area { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .chat-iframe-wrap { flex: 1; overflow: hidden; position: relative; }
+  .chat-iframe-wrap iframe { width: 100%; height: 100%; border: none; }
+
+  /* ── SEND BAR (revamped) ── */
+  .chat-send-bar {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+  /* Account grid inside send bar */
+  .acc-grid-label {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .acc-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 88px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .acc-grid::-webkit-scrollbar { width: 3px; }
+  .acc-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Compact account chips for the send bar */
+  .acc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--bg3);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text2);
+    transition: all .15s;
+    white-space: nowrap;
+    user-select: none;
+    line-height: 1.3;
+  }
+  .acc-chip:hover { border-color: var(--twitch); color: var(--text); background: var(--twitch-dim2); }
+  .acc-chip.active {
+    border-color: var(--twitch);
+    background: var(--twitch-dim);
+    color: #fff;
+    box-shadow: 0 0 8px rgba(145,70,255,0.3);
+  }
+  .acc-chip .acc-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background .2s; }
+  .acc-chip.status-ready .acc-dot { background: #4ade80; box-shadow: 0 0 4px #4ade80; }
+  .acc-chip.status-error .acc-dot { background: var(--red); }
+  .acc-chip.status-connecting .acc-dot { background: var(--yellow); animation: pulse-dot 1s ease-in-out infinite; }
+  .acc-chip-empty { font-size: 11px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; padding: 3px 2px; cursor: pointer; text-decoration: underline; }
+  .acc-chip-empty:hover { color: var(--twitch); }
+
+  .send-row { display: flex; align-items: center; gap: 8px; }
+  .active-acc-badge { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--twitch); font-weight: 600; white-space: nowrap; flex-shrink: 0; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+  .chat-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 13px; padding: 6px 10px; outline: none; transition: border-color .15s; }
+  .chat-input:focus { border-color: var(--twitch); }
+  .chat-input::placeholder { color: var(--text3); }
+  .btn-send-chat { background: var(--twitch); border: none; border-radius: var(--radius-sm); color: #fff; cursor: pointer; padding: 6px 12px; font-size: 12px; font-weight: 600; font-family: 'Space Grotesk', sans-serif; white-space: nowrap; transition: all .15s; display: flex; align-items: center; gap: 5px; }
+  .btn-send-chat:hover { background: #7c3aed; }
+  .btn-send-chat:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Send-to-chat on phrase cards */
+  .phrase-send-btn { background: var(--twitch-dim); border: 1px solid var(--twitch); border-radius: 4px; color: #9146FF; cursor: pointer; padding: 3px 8px; font-size: 10px; font-weight: 600; font-family: 'Space Grotesk', sans-serif; display: none; align-items: center; gap: 4px; transition: all .1s; white-space: nowrap; }
+  .phrase-send-btn:hover { background: var(--twitch); color: #fff; }
+  .phrase-send-btn.visible { display: flex; }
+  .phrase-send-btn.sent { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .phrase-send-btn.cooldown { opacity: .5; cursor: not-allowed; }
+
+  /* ── SEND HISTORY ── */
+  .history-panel {
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    flex-shrink: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .25s cubic-bezier(.4,0,.2,1);
+  }
+  .history-panel.open { max-height: 130px; }
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .history-header:hover { background: var(--bg3); }
+  .history-header-label {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .history-count { background: var(--bg3); border: 1px solid var(--border); color: var(--text3); border-radius: 8px; padding: 0 5px; font-size: 9px; }
+  .history-toggle-icon { color: var(--text3); font-size: 10px; transition: transform .2s; }
+  .history-panel.open .history-toggle-icon { transform: rotate(180deg); }
+  .history-list {
+    max-height: 104px;
+    overflow-y: auto;
+    padding: 2px 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .history-list::-webkit-scrollbar { width: 3px; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .history-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    border: 1px solid transparent;
+    transition: background .1s;
+    cursor: default;
+  }
+  .history-entry:hover { background: var(--bg3); }
+  .history-time { color: var(--text3); flex-shrink: 0; font-size: 10px; }
+  .history-acc { color: var(--twitch); font-weight: 600; flex-shrink: 0; }
+  .history-msg { color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Space Grotesk', sans-serif; font-size: 11px; }
+  .history-empty { color: var(--text3); font-size: 11px; text-align: center; padding: 8px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* Cooldown ring on send button */
+  .btn-send-chat { position: relative; overflow: hidden; }
+  .btn-send-chat .cd-bar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 2px;
+    background: rgba(255,255,255,0.5);
+    width: 100%;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .btn-send-chat.on-cooldown { background: var(--bg4); border: 1px solid var(--twitch); color: var(--twitch); cursor: not-allowed; }
+  .btn-send-chat.on-cooldown .cd-bar { animation: cd-drain var(--cd-duration, 1.5s) linear forwards; }
+  @keyframes cd-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* ── ACCOUNTS MODAL ── */
+  .token-info { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 14px; }
+  .token-info a { color: var(--twitch); text-decoration: none; }
+  .token-info a:hover { text-decoration: underline; }
+  .token-info code { background: var(--bg4); padding: 1px 5px; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--accent2); }
+  #tokenModal .modal { border-color: var(--twitch); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">phrase<span>/</span>mgr</div>
+  <div class="topbar-sep"></div>
+  <div class="search-wrap">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input id="searchInput" type="text" placeholder="Поиск по фразам..." autocomplete="off">
+  </div>
+  <button class="btn-icon" onclick="exportData()" title="Экспорт">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Экспорт
+  </button>
+  <label class="btn-icon" title="Импорт" style="cursor:pointer">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Импорт
+    <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+  </label>
+</div>
+
+<!-- TWITCH BAR -->
+<div class="twitch-bar">
+  <div class="twitch-logo">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="#9146FF"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>
+    Twitch
+  </div>
+  <div class="twitch-channel-wrap">
+    <input class="twitch-channel-input" id="twitchChannelInput" type="text" placeholder="никнейм канала..." autocomplete="off">
+    <button class="btn-twitch-connect" id="btnTwitchConnect" onclick="toggleTwitchPanel()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5z"/></svg>
+      Подключить
+    </button>
+  </div>
+  <div class="twitch-status" id="twitchStatus">
+    <span class="twitch-dot" id="twitchDot"></span>
+    <span id="twitchStatusText">не подключён</span>
+  </div>
+  <div class="twitch-sep"></div>
+  <button class="btn-icon" onclick="openAccountsModal()" title="Управление аккаунтами" style="border-color:rgba(145,70,255,0.4);color:#9146FF;">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/></svg>
+    Аккаунты <span id="accCountBadge" style="background:var(--twitch);color:#fff;border-radius:8px;padding:0 5px;font-size:10px;display:none">0</span>
+  </button>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Категории</span>
+      <button class="btn-add-cat" onclick="openCatModal()" title="Добавить категорию">+</button>
+    </div>
+    <div class="cat-list" id="catList"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainArea">
+    <div class="no-cat-state" id="noCatState">
+      <div class="no-cat-icon">📂</div>
+      <div class="no-cat-title">Нет категорий</div>
+      <div class="no-cat-sub">Создай первую категорию слева →</div>
+    </div>
+  </div>
+
+  <!-- TWITCH PANEL -->
+  <div class="twitch-panel" id="twitchPanel">
+    <div class="twitch-panel-header">
+      <div class="twitch-panel-title" id="twitchPanelTitle">📺 Канал</div>
+      <button class="btn-panel-close" onclick="closeTwitchPanel()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="twitch-embed-wrap" id="twitchEmbedWrap">
+      <div class="twitch-embed-placeholder" id="twitchEmbedPlaceholder">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="#9146FF"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg>
+        <span>Введи канал и нажми «Подключить»</span>
+      </div>
+    </div>
+    <div class="twitch-chat-area">
+      <div class="chat-iframe-wrap" id="chatIframeWrap"></div>
+    </div>
+
+    <!-- HISTORY PANEL (collapsible, above send bar) -->
+    <div class="history-panel" id="historyPanel">
+      <div class="history-list" id="historyList">
+        <div class="history-empty" id="historyEmpty">нет отправленных сообщений</div>
+      </div>
+    </div>
+
+    <!-- SEND BAR (account grid + input row) -->
+    <div class="chat-send-bar" id="chatSendBar">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div class="acc-grid-label">Аккаунт для отправки — кликни чтобы выбрать:</div>
+          <div class="history-header-label" onclick="toggleHistory()" style="cursor:pointer;padding:0 2px;gap:4px">
+            <span id="historyCountLabel" class="history-count">0</span>
+            история
+            <span class="history-toggle-icon" id="historyToggleIcon">▲</span>
+          </div>
+        </div>
+        <div class="acc-grid" id="accGrid">
+          <span class="acc-chip-empty" onclick="openAccountsModal()">+ добавить аккаунты</span>
+        </div>
+      </div>
+      <div class="send-row">
+        <span class="active-acc-badge" id="activeAccBadge" title="Выбранный аккаунт">—</span>
+        <input class="chat-input" id="chatInput" placeholder="Написать в чат..." autocomplete="off">
+        <button class="btn-send-chat" id="btnSendChat" onclick="sendChatMessage()" disabled>
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span id="btnSendLabel">Отправить</span>
+          <span class="cd-bar" id="cdBar"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Accounts -->
+<div class="modal-overlay" id="accountsModal">
+  <div class="modal" style="width:580px;max-width:96vw">
+    <div class="modal-title">👥 Аккаунты для отправки <span style="font-size:12px;color:var(--text3);font-weight:400">(макс. 20)</span></div>
+    <div class="token-info">
+      До 20 аккаунтов. Токен: <a href="https://twitchtokengenerator.com/" target="_blank">twitchtokengenerator.com</a> → <code>Bot Chat Token</code> → вставь как <code>oauth:XXXXXXXX</code>.
+    </div>
+    <div id="accountsList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;margin-bottom:14px;padding-right:2px"></div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px">
+      <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px">Добавить аккаунт</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="form-input" id="newAccUsername" type="text" placeholder="никнейм" style="flex:1" autocomplete="off">
+        <input class="form-input" id="newAccToken" type="password" placeholder="oauth:xxxxxxxxxx" style="flex:2" autocomplete="off">
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn-save" style="background:var(--twitch);padding:6px 16px;font-size:12px" onclick="addAccount()">+ Добавить</button>
+        <span id="addAccStatus" style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--text3)"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModals()">Закрыть</button>
+      <button class="btn-save" style="background:var(--twitch)" onclick="connectAllAccounts()">Подключить все</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Category -->
+<div class="modal-overlay" id="catModal">
+  <div class="modal">
+    <div class="modal-title" id="catModalTitle">Новая категория</div>
+    <div class="form-row">
+      <div class="form-group" style="flex:0 0 auto">
+        <label class="form-label">Эмодзи</label>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+      <div class="form-group" style="flex:1">
+        <label class="form-label">Название</label>
+        <input class="form-input" id="catNameInput" type="text" placeholder="Например: Реакции" maxlength="30">
+        <label class="form-label" style="margin-top:10px">Описание</label>
+        <input class="form-input" id="catDescInput" type="text" placeholder="Коротко о наборе" maxlength="60">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModals()">Отмена</button>
+      <button class="btn-save" onclick="saveCat()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Phrase -->
+<div class="modal-overlay" id="phraseModal">
+  <div class="modal">
+    <div class="modal-title" id="phraseModalTitle">Новая фраза</div>
+    <div class="form-group">
+      <label class="form-label">Метка (необязательно)</label>
+      <input class="form-input" id="phraseLabelInput" type="text" placeholder="Например: Приветствие" maxlength="40">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Текст фразы</label>
+      <textarea class="form-textarea" id="phraseTextInput" placeholder="Введи фразу которую хочешь скопировать одним кликом..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModals()">Отмена</button>
+      <button class="btn-save" onclick="savePhrase()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const EMOJIS = ['💬','🎮','🔥','👋','😂','🤣','💀','👀','❤️','⭐','🎉','🏆',
+                '😎','🤔','😮','👏','💪','🙏','😤','🥳','🤯','💯','✅','⚡',
+                '🌊','🎯','📢','🎭','🍿','😴'];
+
+let data = {cats: [], phrases: {}};
+let activeCat = null;
+let editingCatId = null;
+let editingPhraseId = null;
+let selectedEmoji = '💬';
+let searchQuery = '';
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+function save() { localStorage.setItem('phrase_mgr_v2', JSON.stringify(data)); }
+function load() {
+  try { const raw = localStorage.getItem('phrase_mgr_v2'); if (raw) data = JSON.parse(raw); } catch(e) {}
+  if (!data.cats) data.cats = [];
+  if (!data.phrases) data.phrases = {};
+  if (!data.cats.length) seedDefaults();
+}
+function seedDefaults() {
+  const id1 = uid(), id2 = uid(), id3 = uid();
+  data.cats = [
+    {id: id1, emoji: '👋', name: 'Приветствия', desc: 'Заходим на стрим'},
+    {id: id2, emoji: '🔥', name: 'Реакции', desc: 'На события в стриме'},
+    {id: id3, emoji: '😂', name: 'Мемы', desc: 'Мемные фразы'}
+  ];
+  data.phrases[id1] = [
+    {id: uid(), label: 'Привет', text: 'Привет! Как стрим? :)'},
+    {id: uid(), label: 'Хайп', text: 'ЛЕХААА! Привет всем в чате peepoHey'},
+  ];
+  data.phrases[id2] = [
+    {id: uid(), label: 'ВАУ', text: 'ЧТО ТОЛЬКО ЧТО ПРОИЗОШЛО OMEGALUL'},
+    {id: uid(), label: 'Грустно', text: 'F в чате ребятки...'},
+    {id: uid(), label: 'КРИНЖ', text: 'КРИНЖ monkaS 😬'},
+  ];
+  data.phrases[id3] = [{id: uid(), label: 'Классика', text: 'Ок ладно KEKW'}];
+  save();
+}
+function uid() { return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() { renderCatList(); renderMain(); }
+
+function renderCatList() {
+  const list = document.getElementById('catList');
+  list.innerHTML = '';
+  const q = searchQuery.toLowerCase();
+  data.cats.forEach(cat => {
+    const phrases = data.phrases[cat.id] || [];
+    if (q) {
+      const has = phrases.some(p => p.text.toLowerCase().includes(q) || (p.label||'').toLowerCase().includes(q));
+      if (!has) return;
+    }
+    const item = document.createElement('div');
+    item.className = 'cat-item' + (activeCat === cat.id ? ' active' : '');
+    item.innerHTML = `
+      <span class="cat-emoji">${cat.emoji}</span>
+      <span class="cat-name">${escHtml(cat.name)}</span>
+      <span class="cat-count">${phrases.length}</span>
+      <span class="cat-actions">
+        <button class="cat-action-btn" onclick="e(event);openCatModal('${cat.id}')" title="Изменить">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="cat-action-btn del" onclick="e(event);deleteCat('${cat.id}')" title="Удалить">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </span>`;
+    item.addEventListener('click', () => { activeCat = cat.id; render(); });
+    list.appendChild(item);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById('mainArea');
+  const noCat = document.getElementById('noCatState');
+  if (!data.cats.length) { main.innerHTML = ''; main.appendChild(noCat); noCat.style.display = 'flex'; return; }
+  if (!activeCat || !data.cats.find(c => c.id === activeCat)) activeCat = data.cats[0].id;
+  const cat = data.cats.find(c => c.id === activeCat);
+  const phrases = data.phrases[activeCat] || [];
+  const q = searchQuery.toLowerCase();
+  const filtered = q ? phrases.filter(p => p.text.toLowerCase().includes(q) || (p.label||'').toLowerCase().includes(q)) : phrases;
+  main.innerHTML = `
+    <div class="main-header">
+      <span class="main-cat-emoji">${cat.emoji}</span>
+      <div>
+        <div class="main-cat-name">${escHtml(cat.name)}</div>
+        ${cat.desc ? `<div style="font-size:11px;color:var(--text3);margin-top:1px">${escHtml(cat.desc)}</div>` : ''}
+      </div>
+      <span class="phrase-count-badge">${phrases.length} фраз</span>
+      <div class="main-header-sep"></div>
+      <button class="btn-add-phrase" onclick="openPhraseModal()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить фразу
+      </button>
+    </div>
+    <div class="phrases-grid" id="phrasesGrid"></div>`;
+  const grid = document.getElementById('phrasesGrid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">${q ? '🔍' : '✏️'}</div>
+      <div class="empty-text">${q ? 'Ничего не найдено' : 'Здесь пока пусто'}</div>
+      <div class="empty-sub">${q ? 'Попробуй другой запрос' : 'Нажми «Добавить фразу» чтобы начать'}</div>
+    </div>`;
+    return;
+  }
+  filtered.forEach(phrase => {
+    const card = document.createElement('div');
+    card.className = 'phrase-card';
+    card.title = 'Клик — скопировать';
+    const hl = txt => q ? txt.replace(new RegExp(`(${escRe(q)})`, 'gi'), '<mark>$1</mark>') : txt;
+    card.innerHTML = `
+      ${phrase.label ? `<div class="phrase-label">${hl(escHtml(phrase.label))}</div>` : ''}
+      <div class="phrase-text">${hl(escHtml(phrase.text))}</div>
+      <div class="phrase-footer">
+        <span class="copy-hint">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Скопировать
+        </span>
+        <span class="phrase-edit-btns">
+          <button class="phrase-send-btn ${twitchConnected && getActiveAccount()?.status === 'ready' ? 'visible' : ''}"
+            onclick="e(event);sendPhraseToChat('${phrase.text.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}', this)"
+            title="Отправить в Twitch чат">
+            <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            В чат
+          </button>
+          <button class="phrase-btn" onclick="e(event);openPhraseModal('${phrase.id}')" title="Редактировать">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="phrase-btn del" onclick="e(event);deletePhrase('${phrase.id}')" title="Удалить">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </span>
+      </div>`;
+    card.addEventListener('click', () => copyPhrase(card, phrase.text));
+    grid.appendChild(card);
+  });
+}
+
+// ── COPY ──────────────────────────────────────────────────────────────────────
+function copyPhrase(card, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    card.classList.add('copied');
+    setTimeout(() => card.classList.remove('copied'), 700);
+    showToast('✓ Скопировано!');
+  });
+}
+
+// ── CAT MODAL ─────────────────────────────────────────────────────────────────
+function openCatModal(catId) {
+  editingCatId = catId || null;
+  selectedEmoji = '💬';
+  const cat = catId ? data.cats.find(c => c.id === catId) : null;
+  document.getElementById('catModalTitle').textContent = cat ? 'Изменить категорию' : 'Новая категория';
+  document.getElementById('catNameInput').value = cat ? cat.name : '';
+  document.getElementById('catDescInput').value = cat ? (cat.desc||'') : '';
+  if (cat) selectedEmoji = cat.emoji;
+  renderEmojiGrid();
+  document.getElementById('catModal').classList.add('open');
+  setTimeout(() => document.getElementById('catNameInput').focus(), 100);
+}
+function renderEmojiGrid() {
+  const grid = document.getElementById('emojiGrid');
+  grid.innerHTML = '';
+  EMOJIS.forEach(em => {
+    const btn = document.createElement('button');
+    btn.className = 'emoji-btn' + (em === selectedEmoji ? ' selected' : '');
+    btn.textContent = em;
+    btn.onclick = () => { selectedEmoji = em; renderEmojiGrid(); };
+    grid.appendChild(btn);
+  });
+}
+function saveCat() {
+  const name = document.getElementById('catNameInput').value.trim();
+  if (!name) { document.getElementById('catNameInput').focus(); return; }
+  const desc = document.getElementById('catDescInput').value.trim();
+  if (editingCatId) {
+    const cat = data.cats.find(c => c.id === editingCatId);
+    cat.name = name; cat.emoji = selectedEmoji; cat.desc = desc;
+  } else {
+    const id = uid();
+    data.cats.push({id, emoji: selectedEmoji, name, desc});
+    data.phrases[id] = [];
+    activeCat = id;
+  }
+  save(); closeModals(); render();
+}
+function deleteCat(id) {
+  if (!confirm('Удалить категорию и все её фразы?')) return;
+  data.cats = data.cats.filter(c => c.id !== id);
+  delete data.phrases[id];
+  if (activeCat === id) activeCat = data.cats[0]?.id || null;
+  save(); render();
+}
+
+// ── PHRASE MODAL ──────────────────────────────────────────────────────────────
+function openPhraseModal(phraseId) {
+  editingPhraseId = phraseId || null;
+  const phrases = data.phrases[activeCat] || [];
+  const ph = phraseId ? phrases.find(p => p.id === phraseId) : null;
+  document.getElementById('phraseModalTitle').textContent = ph ? 'Изменить фразу' : 'Новая фраза';
+  document.getElementById('phraseLabelInput').value = ph ? (ph.label||'') : '';
+  document.getElementById('phraseTextInput').value = ph ? ph.text : '';
+  document.getElementById('phraseModal').classList.add('open');
+  setTimeout(() => document.getElementById('phraseTextInput').focus(), 100);
+}
+function savePhrase() {
+  const text = document.getElementById('phraseTextInput').value.trim();
+  if (!text) { document.getElementById('phraseTextInput').focus(); return; }
+  const label = document.getElementById('phraseLabelInput').value.trim();
+  if (!data.phrases[activeCat]) data.phrases[activeCat] = [];
+  if (editingPhraseId) {
+    const ph = data.phrases[activeCat].find(p => p.id === editingPhraseId);
+    ph.text = text; ph.label = label;
+  } else {
+    data.phrases[activeCat].push({id: uid(), label, text});
+  }
+  save(); closeModals(); render();
+}
+function deletePhrase(phraseId) {
+  data.phrases[activeCat] = (data.phrases[activeCat]||[]).filter(p => p.id !== phraseId);
+  save(); render();
+}
+
+// ── MODALS ────────────────────────────────────────────────────────────────────
+function closeModals() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', function() { searchQuery = this.value.trim(); render(); });
+
+// ── EXPORT / IMPORT ───────────────────────────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'phrase_manager_backup.json'; a.click();
+  showToast('📦 Экспорт выполнен!');
+}
+function importData(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.cats || !imported.phrases) throw new Error();
+      if (!confirm(`Импортировать ${imported.cats.length} категорий? Текущие данные будут заменены.`)) return;
+      data = imported; activeCat = data.cats[0]?.id || null; save(); render();
+      showToast('✓ Данные импортированы!');
+    } catch { showToast('❌ Неверный файл'); }
+  };
+  reader.readAsText(file); event.target.value = '';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') closeModals();
+  if (ev.key === 'Enter' && document.getElementById('catModal').classList.contains('open')) saveCat();
+  if (ev.key === 'Enter' && ev.ctrlKey && document.getElementById('phraseModal').classList.contains('open')) savePhrase();
+});
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', ev => { if (ev.target === o) closeModals(); }));
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function e(ev) { ev.stopPropagation(); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+// ── TWITCH MULTI-ACCOUNT (max 20) ─────────────────────────────────────────────
+const MAX_ACCOUNTS = 20;
+const COOLDOWN_MS   = 1500;   // ms между отправками (Twitch rate-limit protection)
+const MAX_HISTORY   = 30;     // максимум записей в истории
+
+let twitchChannel = '';
+let twitchConnected = false;
+let accounts = [];          // [{username, token, ws, status, reconnectTimer, reconnectAttempts}]
+let activeAccountIndex = 0; // manually selected by user
+let lastSentAt = 0;         // timestamp последней отправки (для cooldown)
+let sentHistory = [];       // [{time, username, text}]
+let historyOpen = false;
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function addToHistory(username, text) {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  sentHistory.unshift({time: `${hh}:${mm}:${ss}`, username, text});
+  if (sentHistory.length > MAX_HISTORY) sentHistory.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const countEl = document.getElementById('historyCountLabel');
+  if (countEl) countEl.textContent = sentHistory.length;
+  if (!sentHistory.length) {
+    list.innerHTML = '<div class="history-empty">нет отправленных сообщений</div>';
+    return;
+  }
+  list.innerHTML = '';
+  sentHistory.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'history-entry';
+    row.title = entry.text;
+    row.innerHTML = `<span class="history-time">${entry.time}</span><span class="history-acc">${escHtml(entry.username)}</span><span class="history-msg">${escHtml(entry.text)}</span>`;
+    list.appendChild(row);
+  });
+  // auto-scroll to top (newest first)
+  list.scrollTop = 0;
+}
+
+function toggleHistory() {
+  historyOpen = !historyOpen;
+  const panel = document.getElementById('historyPanel');
+  const icon  = document.getElementById('historyToggleIcon');
+  if (historyOpen) { panel.classList.add('open'); if(icon) icon.textContent = '▼'; }
+  else             { panel.classList.remove('open'); if(icon) icon.textContent = '▲'; }
+}
+
+// ── COOLDOWN UI ───────────────────────────────────────────────────────────────
+let cdTimer = null;
+function startCooldown() {
+  const btn   = document.getElementById('btnSendChat');
+  const label = document.getElementById('btnSendLabel');
+  const bar   = document.getElementById('cdBar');
+  lastSentAt  = Date.now();
+
+  btn.classList.add('on-cooldown');
+  btn.disabled = true;
+  btn.style.setProperty('--cd-duration', COOLDOWN_MS + 'ms');
+
+  // force reflow so animation restarts
+  bar.style.animation = 'none';
+  bar.offsetHeight; // reflow
+  bar.style.animation = '';
+
+  clearTimeout(cdTimer);
+  const tick = () => {
+    const remaining = COOLDOWN_MS - (Date.now() - lastSentAt);
+    if (remaining > 0) {
+      if (label) label.textContent = (remaining / 1000).toFixed(1) + 's';
+      cdTimer = setTimeout(tick, 50);
+    } else {
+      btn.classList.remove('on-cooldown');
+      if (label) label.textContent = 'Отправить';
+      const acc = getActiveAccount();
+      btn.disabled = !(acc && acc.status === 'ready');
+    }
+  };
+  cdTimer = setTimeout(tick, 50);
+}
+
+function loadAccounts() {
+  try { const raw = localStorage.getItem('twitch_accounts_v2'); if (raw) accounts = JSON.parse(raw); } catch(e) { accounts = []; }
+}
+function saveAccounts() {
+  const safe = accounts.map(a => ({username: a.username, token: a.token, status: 'disconnected'}));
+  localStorage.setItem('twitch_accounts_v2', JSON.stringify(safe));
+}
+
+// ── ACTIVE ACCOUNT ────────────────────────────────────────────────────────────
+function setActiveAccount(i) {
+  activeAccountIndex = i;
+  renderAccGrid();
+  const acc = accounts[i];
+  const badge = document.getElementById('activeAccBadge');
+  if (acc) { badge.textContent = acc.username; badge.title = acc.username; }
+  else { badge.textContent = '—'; }
+  document.getElementById('btnSendChat').disabled = !(acc && acc.status === 'ready');
+  updateSendButtons();
+}
+function getActiveAccount() { return accounts[activeAccountIndex] || null; }
+
+// ── ACCOUNT GRID IN SEND BAR ──────────────────────────────────────────────────
+function renderAccGrid() {
+  const grid = document.getElementById('accGrid');
+  grid.innerHTML = '';
+  if (!accounts.length) {
+    const empty = document.createElement('span');
+    empty.className = 'acc-chip-empty';
+    empty.textContent = '+ добавить аккаунты';
+    empty.onclick = openAccountsModal;
+    grid.appendChild(empty);
+    return;
+  }
+  accounts.forEach((acc, i) => {
+    const chip = document.createElement('button');
+    chip.className = `acc-chip status-${acc.status || 'disconnected'}${i === activeAccountIndex ? ' active' : ''}`;
+    chip.innerHTML = `<span class="acc-dot"></span>${escHtml(acc.username)}`;
+    chip.title = `${acc.username} — ${acc.status || 'disconnected'}`;
+    chip.onclick = () => setActiveAccount(i);
+    grid.appendChild(chip);
+  });
+  // update badge & button
+  const acc = getActiveAccount();
+  const badge = document.getElementById('activeAccBadge');
+  if (acc) { badge.textContent = acc.username; badge.title = acc.username; }
+  else { badge.textContent = '—'; }
+  document.getElementById('btnSendChat').disabled = !(acc && acc.status === 'ready');
+}
+
+function updateAccCountBadge() {
+  const badge = document.getElementById('accCountBadge');
+  const ready = accounts.filter(a => a.status === 'ready').length;
+  if (accounts.length > 0) {
+    badge.style.display = 'inline';
+    badge.textContent = `${ready}/${accounts.length}`;
+    badge.style.background = ready > 0 ? 'var(--twitch)' : 'var(--text3)';
+  } else { badge.style.display = 'none'; }
+}
+
+// ── ACCOUNTS MODAL ────────────────────────────────────────────────────────────
+function openAccountsModal() {
+  loadAccounts();
+  renderAccountsList();
+  document.getElementById('newAccUsername').value = '';
+  document.getElementById('newAccToken').value = '';
+  document.getElementById('addAccStatus').textContent = '';
+  document.getElementById('accountsModal').classList.add('open');
+}
+function renderAccountsList() {
+  const list = document.getElementById('accountsList');
+  if (!accounts.length) {
+    list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px;font-family:'IBM Plex Mono',monospace">Нет аккаунтов — добавь первый ниже</div>`;
+    return;
+  }
+  list.innerHTML = '';
+  accounts.forEach((acc, i) => {
+    const isActive = i === activeAccountIndex;
+    const statusColor = {ready:'var(--green)',connecting:'var(--yellow)',error:'var(--red)',disconnected:'var(--text3)'}[acc.status || 'disconnected'];
+    const statusLabel = {ready:'✓ готов',connecting:'⟳ подключение...',error:'✗ ошибка',disconnected:'○ отключён'}[acc.status || 'disconnected'];
+    const row = document.createElement('div');
+    row.style.cssText = `display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--bg3);border:1px solid ${isActive ? 'var(--twitch)' : 'var(--border)'};cursor:pointer;transition:border-color .15s`;
+    row.innerHTML = `
+      <span style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--text3);min-width:20px;text-align:right">${i+1}</span>
+      <span style="flex:1;font-size:13px;font-weight:600;font-family:'IBM Plex Mono',monospace;color:${isActive ? 'var(--twitch)' : 'var(--text)'}">
+        ${escHtml(acc.username)}${isActive ? ' <span style="font-size:10px;color:var(--twitch);font-weight:400">(активный)</span>' : ''}
+      </span>
+      <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:${statusColor}">${statusLabel}</span>
+      <button onclick="event.stopPropagation();removeAccount(${i})"
+        style="background:none;border:none;cursor:pointer;color:var(--text3);display:flex;padding:2px;border-radius:3px"
+        onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>`;
+    row.onclick = () => { setActiveAccount(i); renderAccountsList(); };
+    list.appendChild(row);
+  });
+  updateAccCountBadge();
+}
+
+function addAccount() {
+  const username = document.getElementById('newAccUsername').value.trim().toLowerCase();
+  const token = document.getElementById('newAccToken').value.trim();
+  const status = document.getElementById('addAccStatus');
+  if (!username) { document.getElementById('newAccUsername').focus(); return; }
+  if (!token || !token.startsWith('oauth:')) { status.textContent = '⚠ Токен должен начинаться с oauth:'; status.style.color = 'var(--red)'; return; }
+  if (accounts.length >= MAX_ACCOUNTS) { status.textContent = `⚠ Максимум ${MAX_ACCOUNTS} аккаунтов`; status.style.color = 'var(--red)'; return; }
+  if (accounts.find(a => a.username === username)) { status.textContent = '⚠ Уже добавлен'; status.style.color = 'var(--red)'; return; }
+  accounts.push({username, token, ws: null, status: 'disconnected'});
+  saveAccounts();
+  document.getElementById('newAccUsername').value = '';
+  document.getElementById('newAccToken').value = '';
+  status.textContent = `✓ ${username} добавлен`; status.style.color = 'var(--green)';
+  renderAccountsList();
+  renderAccGrid();
+  if (twitchChannel) connectAccount(accounts.length - 1);
+}
+
+function removeAccount(i) {
+  if (accounts[i]?.ws) { try { accounts[i].ws.close(); } catch(e){} }
+  accounts.splice(i, 1);
+  if (activeAccountIndex >= accounts.length) activeAccountIndex = Math.max(0, accounts.length - 1);
+  saveAccounts();
+  renderAccountsList();
+  renderAccGrid();
+  updateSendButtons();
+}
+
+// ── IRC CONNECTIONS ───────────────────────────────────────────────────────────
+function connectAllAccounts() {
+  if (!twitchChannel) { showToast('⚠ Сначала подключи канал'); return; }
+  accounts.forEach((_, i) => connectAccount(i));
+  showToast(`⟳ Подключаем ${accounts.length} аккаунтов...`);
+}
+
+function connectAccount(i) {
+  const acc = accounts[i]; if (!acc) return;
+  if (acc.ws && acc.ws.readyState <= 1) { try { acc.ws.close(); } catch(e){} }
+  if (acc.reconnectTimer) { clearTimeout(acc.reconnectTimer); acc.reconnectTimer = null; }
+  acc.status = 'connecting';
+  renderAccGrid(); renderAccountsList();
+  const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  acc.ws = ws;
+  ws.onopen = () => {
+    acc.reconnectAttempts = 0; // сбрасываем при успешном соединении
+    ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+    ws.send(`PASS ${acc.token}`);
+    ws.send(`NICK ${acc.username}`);
+    ws.send(`JOIN #${twitchChannel}`);
+  };
+  ws.onmessage = ev => {
+    if (ev.data.startsWith('PING')) ws.send('PONG :tmi.twitch.tv');
+    if (ev.data.includes('Welcome, GLHF!') || ev.data.includes('366') || ev.data.includes('JOIN #')) {
+      if (acc.status !== 'ready') {
+        acc.status = 'ready'; renderAccGrid(); renderAccountsList(); updateAccCountBadge(); updateSendButtons();
+        if (i === activeAccountIndex) document.getElementById('btnSendChat').disabled = false;
+      }
+    }
+    if (ev.data.includes('Login authentication failed') || ev.data.includes('Improperly formatted')) {
+      acc.status = 'error'; renderAccGrid(); renderAccountsList(); updateAccCountBadge();
+      showToast(`❌ Ошибка токена: ${acc.username}`);
+      // ошибка аутентификации — реконнект бесполезен
+    }
+  };
+  ws.onerror = () => { acc.status = 'error'; renderAccGrid(); renderAccountsList(); updateAccCountBadge(); };
+  ws.onclose = () => {
+    if (acc.status === 'error') return; // ошибка токена — не реконнектим
+    acc.status = 'disconnected';
+    renderAccGrid(); renderAccountsList(); updateAccCountBadge();
+    if (i === activeAccountIndex) document.getElementById('btnSendChat').disabled = true;
+
+    // ── АВТО-РЕКОННЕКТ ──────────────────────────────────────────────────────
+    if (!twitchConnected) return; // панель закрыта — не реконнектим
+    acc.reconnectAttempts = (acc.reconnectAttempts || 0) + 1;
+    const delay = Math.min(3000 * Math.pow(2, acc.reconnectAttempts - 1), 30000); // 3s → 6s → 12s → 24s → 30s max
+    showToast(`⟳ ${acc.username}: реконнект через ${(delay/1000).toFixed(0)}с...`);
+    acc.reconnectTimer = setTimeout(() => {
+      if (twitchConnected) connectAccount(i);
+    }, delay);
+  };
+}
+
+// ── SEND ──────────────────────────────────────────────────────────────────────
+function sendChatMessage(text) {
+  const input = document.getElementById('chatInput');
+  const msg = text !== undefined ? text : input.value.trim();
+  if (!msg) return;
+  // Cooldown check
+  if (Date.now() - lastSentAt < COOLDOWN_MS) {
+    showToast(`⏱ Подожди ${((COOLDOWN_MS - (Date.now() - lastSentAt))/1000).toFixed(1)}с`);
+    return;
+  }
+  const acc = getActiveAccount();
+  if (!acc || acc.status !== 'ready') { showToast('⚠ Выбери подключённый аккаунт'); return; }
+  acc.ws.send(`PRIVMSG #${twitchChannel} :${msg}`);
+  if (text === undefined) input.value = '';
+  addToHistory(acc.username, msg);
+  startCooldown();
+  showToast(`✉ ${acc.username} → чат`);
+}
+
+function sendPhraseToChat(phraseText, btn) {
+  if (!twitchConnected) { showToast('⚠ Сначала подключи канал'); return; }
+  const acc = getActiveAccount();
+  if (!acc || acc.status !== 'ready') { showToast('⚠ Выбери подключённый аккаунт'); return; }
+  // Cooldown check
+  if (Date.now() - lastSentAt < COOLDOWN_MS) {
+    showToast(`⏱ Подожди ${((COOLDOWN_MS - (Date.now() - lastSentAt))/1000).toFixed(1)}с`);
+    btn.classList.add('cooldown');
+    setTimeout(() => btn.classList.remove('cooldown'), COOLDOWN_MS - (Date.now() - lastSentAt));
+    return;
+  }
+  acc.ws.send(`PRIVMSG #${twitchChannel} :${phraseText}`);
+  addToHistory(acc.username, phraseText);
+  startCooldown();
+  showToast(`✉ ${acc.username} → чат`);
+  const prevHtml = btn.innerHTML;
+  btn.classList.add('sent'); btn.textContent = `✓ ${acc.username}`;
+  setTimeout(() => { btn.classList.remove('sent'); btn.innerHTML = prevHtml; }, 1200);
+}
+
+function updateSendButtons() {
+  const acc = getActiveAccount();
+  const ok = twitchConnected && acc && acc.status === 'ready';
+  document.querySelectorAll('.phrase-send-btn').forEach(btn => ok ? btn.classList.add('visible') : btn.classList.remove('visible'));
+  document.getElementById('btnSendChat').disabled = !ok;
+}
+
+// ── TWITCH PANEL ──────────────────────────────────────────────────────────────
+function toggleTwitchPanel() {
+  const channel = document.getElementById('twitchChannelInput').value.trim().toLowerCase();
+  if (!channel) { document.getElementById('twitchChannelInput').focus(); showToast('⚠ Введи никнейм канала'); return; }
+  if (twitchConnected && channel === twitchChannel) { closeTwitchPanel(); return; }
+  twitchChannel = channel; openTwitchPanel(channel);
+}
+function openTwitchPanel(channel) {
+  document.getElementById('twitchPanel').classList.add('open');
+  document.getElementById('twitchPanelTitle').textContent = '📺 ' + channel;
+  const embedWrap = document.getElementById('twitchEmbedWrap');
+  const placeholder = document.getElementById('twitchEmbedPlaceholder');
+  if (placeholder) placeholder.remove();
+  const existingIframe = embedWrap.querySelector('iframe');
+  const parentDomain = (location.protocol === 'file:' || !location.hostname) ? 'localhost' : location.hostname;
+  const src = `https://player.twitch.tv/?channel=${channel}&parent=${parentDomain}&muted=false`;
+  if (!existingIframe) { const f = document.createElement('iframe'); f.src = src; f.allowFullscreen = true; f.allow = 'autoplay; fullscreen'; embedWrap.appendChild(f); }
+  else existingIframe.src = src;
+  const chatWrap = document.getElementById('chatIframeWrap');
+  // При открытии через file:// Twitch блокирует embed-чат, используем popout
+  const isLocalFile = location.protocol === 'file:';
+  if (isLocalFile) {
+    const existingChat = chatWrap.querySelector('iframe');
+    if (existingChat) existingChat.remove();
+    const existing = chatWrap.querySelector('.chat-open-btn-wrap');
+    if (!existing) {
+      chatWrap.innerHTML = `<div class="chat-open-btn-wrap" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;padding:20px;text-align:center;">
+        <div style="font-size:28px;">💬</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.5;">Twitch чат нельзя встроить при открытии файла напрямую</div>
+        <button onclick="window.open('https://www.twitch.tv/popout/${channel}/chat?popout=','TwitchChat','width=380,height=600,resizable=yes')" style="background:var(--twitch);border:none;border-radius:6px;color:#fff;cursor:pointer;padding:8px 16px;font-family:Space Grotesk,sans-serif;font-size:13px;font-weight:600;">Открыть чат в окне</button>
+        <div style="font-size:11px;color:var(--text3);">или запусти файл через localhost<br>для встроенного чата</div>
+      </div>`;
+    }
+  } else {
+    const chatSrc = `https://www.twitch.tv/embed/${channel}/chat?parent=${parentDomain}&darkpopout`;
+    const existingChat = chatWrap.querySelector('iframe');
+    if (!existingChat) { const cf = document.createElement('iframe'); cf.src = chatSrc; chatWrap.appendChild(cf); }
+    else existingChat.src = chatSrc;
+  }
+  const btn = document.getElementById('btnTwitchConnect');
+  btn.classList.add('disconnect');
+  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Отключить`;
+  setTwitchStatus('live', channel + ' — LIVE');
+  twitchConnected = true;
+  loadAccounts();
+  accounts.forEach((_, i) => connectAccount(i));
+  renderAccGrid();
+  updateSendButtons();
+  showToast('📺 Канал подключён!');
+}
+function closeTwitchPanel() {
+  document.getElementById('twitchPanel').classList.remove('open');
+  const btn = document.getElementById('btnTwitchConnect');
+  btn.classList.remove('disconnect');
+  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5z"/></svg> Подключить`;
+  setTwitchStatus('', 'не подключён');
+  twitchConnected = false;
+  accounts.forEach(a => {
+    if (a.reconnectTimer) { clearTimeout(a.reconnectTimer); a.reconnectTimer = null; }
+    a.reconnectAttempts = 0;
+    if (a.ws) { try { a.ws.close(); } catch(e){} a.ws = null; a.status = 'disconnected'; }
+  });
+  renderAccGrid();
+  updateSendButtons();
+}
+function setTwitchStatus(state, text) {
+  const dot = document.getElementById('twitchDot');
+  dot.className = 'twitch-dot' + (state ? ' ' + state : '');
+  document.getElementById('twitchStatusText').textContent = text;
+}
+document.getElementById('chatInput').addEventListener('keydown', ev => { if (ev.key === 'Enter') sendChatMessage(); });
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+load();
+activeCat = data.cats[0]?.id || null;
+render();
+</script>
+</body>
+</html>
